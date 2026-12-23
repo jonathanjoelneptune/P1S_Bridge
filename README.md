@@ -1,6 +1,6 @@
-# P1S Bridge 0.2.2
+# P1S Bridge 0.3.0
 
-Run this on the Windows PC that runs Bambu Studio. It offers six MCP tools (five diagnostic tools and one opt-in bounded settings writer) via a **loopback-only** endpoint, `http://127.0.0.1:8787/mcp`. It is not yet connected to your ChatGPT account. It cannot command the printer, launch jobs, change temperatures, start/stop prints, or execute arbitrary shell commands. With explicit local write opt-in, it can stage a new unsliced project copy containing validated settings; originals are never overwritten.
+Run this on the Windows PC that runs Bambu Studio. It offers diagnostic, window-selection and opt-in settings tools via a **loopback-only** endpoint, `http://127.0.0.1:8787/mcp`. It cannot command the printer, launch jobs, change temperatures, start/stop prints, or execute arbitrary shell commands. With explicit local write opt-in, it can stage a new unsliced project copy containing validated settings; originals are never overwritten.
 
 ## 1. Clone and launch
 
@@ -26,7 +26,7 @@ For future updates, stop the bridge (Ctrl+C), then run `git pull --ff-only` in t
 
    This sets up a local virtual environment and installs the declared dependencies. ExecutionPolicy Bypass applies only to this PowerShell process. Review the script first; do not change system execution policy. Keep the window open. Ctrl+C stops the server.
 
-The default share folder is `%USERPROFILE%\Documents\DaydreamBridge\Shared`. The console displays the exact path. Use `-SharedFolder "C:\path\to\explicit-share"` if desired. The bridge reads only immediate files in that folder with a .3mf or .gcode extension. Do not use your entire Documents or Downloads directory as the share folder.
+The default share folder is `%USERPROFILE%\Documents\DaydreamBridge\Shared`. The console displays the exact path. Use `-SharedFolder "C:\path\to\explicit-share"` if desired. The bridge reads only immediate project/slice files with .3mf or .gcode extensions and explicitly shared native process preset .json files. Do not use your entire Documents or Downloads directory as the share folder.
 
 ## 2. Share an actual slice
 
@@ -42,7 +42,7 @@ Restart with:
 powershell -ExecutionPolicy Bypass -File .\Start-Bridge.ps1 -CaptureStudio
 ```
 
-This permits on-request capture of the visible foreground Bambu Studio window, not arbitrary application windows. Keep Studio in the foreground and close private dialogs/notifications before requesting it. Captured content is returned to the connected MCP caller. If capture is off, the tool can return an embedded plate thumbnail from a shared project; this is not a live preview. Do not enable capture if you do not want Studio screenshots shared.
+This enables on-request Windows Graphics Capture of a specific Bambu Studio main window by window handle. Studio can be behind other apps and does not need keyboard focus. It must remain restored (not minimized). Call `list_studio_windows` then `select_studio_window` with the exact window ID if several instances are open. A single window is auto-selected when no selection exists. Restarting or closing the selected window may require selecting again. No desktop capture or focus-stealing fallback is used. Captured content is returned to the connected MCP caller; close private dialogs before capture. If disabled, the tool may return a saved plate thumbnail, not a live preview. Windows graphics capture must be verified on the actual PC.
 
 ## 4. Optional passive printer monitoring
 
@@ -97,12 +97,28 @@ If Secure MCP Tunnel is not available for your account/Windows setup, use the sa
 | bridge_status | Version, opted-in capabilities, recent shared export names/timestamps |
 | inspect_latest_project | Saved settings, object overrides and filament assignments, mesh Z bounds |
 | inspect_latest_slice | Actual exported first-layer planned tool order, features and XY/Z bounds |
-| get_studio_preview | On-request foreground Studio capture if enabled, otherwise saved plate thumbnail |
+| get_studio_preview | On-request selected Studio window capture if enabled, otherwise saved plate thumbnail |
+| list_studio_windows | Available Bambu Studio main windows and session-specific IDs |
+| select_studio_window | Select a particular Bambu Studio window for future captures |
+| list_shared_process_presets | List valid explicitly shared native user process presets |
+| stage_daydream_process_preset | Create a new native-format process preset candidate from a matched saved P1S project and user preset |
 | get_printer_status | Passive, timestamped printer report: state, progress, temperatures, layers if available |
 | stage_project_settings | Optional validated settings changes in a NEW unsliced project copy |
 
 ## Validation and limits
 
-The diagnostic release was tested against synthetic project and G-code exports and a local MCP integration test. The 0.2 settings writer was unit-tested for source preservation, validated changes, safety bounds and rejected paths. Windows capture and the physical P1S connection are not yet tested; the tunnel must be provisioned and connected on your PC. The bridge does not detect a failed first layer automatically or control the printer. The P1S report is passive and may be incomplete or unavailable. It does not continuously monitor your desktop or camera. The window preview requires opt-in and the foreground window. Always verify printed parts physically and keep the human in control of the printer.
+The diagnostic release was tested against synthetic project and G-code exports and a local MCP integration test. The 0.2 settings writer was unit-tested for source preservation, validated changes, safety bounds and rejected paths. Windows capture and the physical P1S connection are not yet tested; the tunnel must be provisioned and connected on your PC. The bridge does not detect a failed first layer automatically or control the printer. The P1S report is passive and may be incomplete or unavailable. It does not continuously monitor your desktop or camera. The window preview requires opt-in, a restored target window and a compatible Windows graphics capture session. Always verify printed parts physically and keep the human in control of the printer.
 
 Run the parser tests with `.venv\Scripts\python.exe -m unittest -v` from the folder.
+
+## 7. Reusable Daydream process preset
+
+The version-controlled [recipe](profiles/daydream_p1s_0p20_recipe.json) specifies a provisional P1S 0.4 mm PLA fit-test process (0.20 mm layers, 15 mm/s initial perimeter, 20 mm/s initial infill, 0.50 mm initial line width, no brim). This is not a native import file. It preserves other process and filament settings. No brim is a fit-test baseline, not a proven adhesion fix.
+
+1. Start the bridge with `-CaptureStudio -WriteSettings` and keep the secure tunnel running. Refresh the connected plugin tools if the new tools are not visible.
+2. In Studio select your existing P1S 0.4 mm process preset and save the full unsliced project to Shared.
+3. Use Help > Show Configuration Folder; find the matching saved user process JSON (typically under `user/<account>/process/`) and copy only that file to Shared. Never commit private configurations.
+4. Call `list_shared_process_presets` and `stage_daydream_process_preset` with the exact filenames. The bridge validates the matching project and writes a new uniquely named native-format candidate to Shared without overwriting originals.
+5. In Studio import the staged file using File > Import > Import Configs, select it, inspect the settings and slice. Native import compatibility still needs a real Windows test. The bridge does not directly edit Studio's active process or send print commands.
+
+Alternatively, share the full unsliced project alone and use the existing `stage_project_settings` to create a modified project copy.
