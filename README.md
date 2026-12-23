@@ -1,4 +1,4 @@
-# P1S Bridge 0.2.0
+# P1S Bridge 0.2.1
 
 Run this on the Windows PC that runs Bambu Studio. It offers six MCP tools (five diagnostic tools and one opt-in bounded settings writer) via a **loopback-only** endpoint, `http://127.0.0.1:8787/mcp`. It is not yet connected to your ChatGPT account. It cannot command the printer, launch jobs, change temperatures, start/stop prints, or execute arbitrary shell commands. With explicit local write opt-in, it can stage a new unsliced project copy containing validated settings; originals are never overwritten.
 
@@ -45,6 +45,16 @@ powershell -ExecutionPolicy Bypass -File .\Start-Bridge.ps1 -CaptureStudio
 This permits on-request capture of the visible foreground Bambu Studio window, not arbitrary application windows. Keep Studio in the foreground and close private dialogs/notifications before requesting it. Captured content is returned to the connected MCP caller. If capture is off, the tool can return an embedded plate thumbnail from a shared project; this is not a live preview. Do not enable capture if you do not want Studio screenshots shared.
 
 ## 4. Optional passive printer monitoring
+
+On a P1S, open Settings > WLAN on the printer itself for IP and Access Code, and Settings > Device > Printer (or the bottom of Settings) for the serial number. Leave the current network and security settings unchanged. Keep the access code private.
+
+If startup input is skipped or immediately fails, launch the already-installed Python directly from the repository folder in an interactive PowerShell window:
+
+```powershell
+.\.venv\Scripts\python.exe .\bridge.py --printer --capture-studio --write-settings
+```
+
+The 0.2.1 bridge repeats invalid IP and serial prompts instead of silently skipping telemetry. Type SKIP at either prompt to continue without printer monitoring. Access code input is hidden.
 
 Restart with `-Printer`, optionally together with `-CaptureStudio`. The program will ask locally for the private printer IPv4 address, serial number, certificate confirmation and LAN access code. Never paste credentials into a chat message. Confirm the IP against the printer/router and trust the certificate only on your own LAN. The initial TLS handshake obtains the certificate without sending credentials; subsequent MQTT connection verifies the trusted certificate. The access code is held in local process memory, not saved to disk. It subscribes to the P1S report topic and waits for a passive report; it never publishes MQTT commands. Firmware/network setup may prevent status reporting. Do not disable security features merely to make it work.
 
