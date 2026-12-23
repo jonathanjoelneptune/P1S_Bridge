@@ -1,4 +1,4 @@
-# P1S Bridge 0.2.1
+# P1S Bridge 0.2.2
 
 Run this on the Windows PC that runs Bambu Studio. It offers six MCP tools (five diagnostic tools and one opt-in bounded settings writer) via a **loopback-only** endpoint, `http://127.0.0.1:8787/mcp`. It is not yet connected to your ChatGPT account. It cannot command the printer, launch jobs, change temperatures, start/stop prints, or execute arbitrary shell commands. With explicit local write opt-in, it can stage a new unsliced project copy containing validated settings; originals are never overwritten.
 
@@ -57,6 +57,14 @@ If startup input is skipped or immediately fails, launch the already-installed P
 The 0.2.1 bridge repeats invalid IP and serial prompts instead of silently skipping telemetry. Type SKIP at either prompt to continue without printer monitoring. Access code input is hidden.
 
 Restart with `-Printer`, optionally together with `-CaptureStudio`. The program will ask locally for the private printer IPv4 address, serial number, certificate confirmation and LAN access code. Never paste credentials into a chat message. Confirm the IP against the printer/router and trust the certificate only on your own LAN. The initial TLS handshake obtains the certificate without sending credentials; subsequent MQTT connection verifies the trusted certificate. The access code is held in local process memory, not saved to disk. It subscribes to the P1S report topic and waits for a passive report; it never publishes MQTT commands. Firmware/network setup may prevent status reporting. Do not disable security features merely to make it work.
+
+If TCP 8883 is reachable but printer setup fails, run the standalone credential-free diagnostic:
+
+```powershell
+.\.venv\Scripts\python.exe .\bridge.py --probe-printer
+```
+
+It reports TCP connection and TLS handshake stages separately, with a TLS 1.2-only retry on handshake failure. It does not send MQTT credentials, change printer settings, or start the bridge. No cipher-policy downgrade is attempted.
 
 ## 5. Optional write mode
 
