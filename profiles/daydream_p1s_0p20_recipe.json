@@ -1,0 +1,16 @@
+{
+  "name": "Daydream P1S 0.20 - Fit Test",
+  "printer": "Bambu Lab P1S",
+  "nozzle_mm": 0.4,
+  "material": "PLA",
+  "status": "provisional; verify in Studio and physically",
+  "changes": {
+    "layer_height": 0.20,
+    "initial_layer_print_height": 0.20,
+    "initial_layer_speed": 15,
+    "initial_layer_infill_speed": 20,
+    "initial_layer_line_width": 0.50,
+    "brim_type": "no_brim",
+    "brim_width": 0
+  }
+}
